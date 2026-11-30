@@ -224,16 +224,20 @@ public:
       if (!request_constraints_.type_specific.CheckCompatibleView(*loan.message_) ||
         !loan.constraints_.type_specific.CheckCompatibleView(*loan.message_))
       {
+        loan.owned_.reset();
+        loan.message_ = nullptr;
         throw std::invalid_argument("Region request exceeds loan constraints");
       }
       auto plain = loan.message_->to_plain();
       int64_t sequence = 0;
       auto ret = rcl_send_request(handle_.get(), &plain, &sequence);
+      if (ret != RCL_RET_CLIENT_INVALID) {
+        loan.owned_.reset();
+        loan.message_ = nullptr;
+      }
       if (ret != RCL_RET_OK) {
         rclcpp::exceptions::throw_from_rcl_error(ret, "failed to send region request copy");
       }
-      loan.owned_.reset();
-      loan.message_ = nullptr;
       return sequence;
     }
     void * raw = loan.message_;
@@ -488,16 +492,20 @@ public:
       if (!response_constraints_.type_specific.CheckCompatibleView(*loan.message_) ||
         !loan.constraints_.type_specific.CheckCompatibleView(*loan.message_))
       {
+        loan.owned_.reset();
+        loan.message_ = nullptr;
         throw std::invalid_argument("Region response exceeds loan constraints");
       }
       auto plain = loan.message_->to_plain();
       auto response_header = header;
       auto ret = rcl_send_response(handle_.get(), &response_header, &plain);
+      if (ret != RCL_RET_SERVICE_INVALID) {
+        loan.owned_.reset();
+        loan.message_ = nullptr;
+      }
       if (ret != RCL_RET_OK) {
         rclcpp::exceptions::throw_from_rcl_error(ret, "failed to send region response copy");
       }
-      loan.owned_.reset();
-      loan.message_ = nullptr;
       return;
     }
     void * raw = loan.message_;

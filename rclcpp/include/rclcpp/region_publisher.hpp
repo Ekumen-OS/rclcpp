@@ -168,13 +168,14 @@ public:
       }
       return;
     }
-    auto * message = std::exchange(loan.message_, nullptr);
-    auto ret = rcl_publish_loaned_message(loan.publisher_.get(), message, nullptr);
-    if (ret == RCL_RET_PUBLISHER_INVALID) {
-      loan.message_ = message;
-    }
+    void * message = loan.message_;
+    auto ret = rcl_publish_region_loan(loan.publisher_.get(), &message);
+    loan.message_ = static_cast<ViewT *>(message);
     if (ret != RCL_RET_OK) {
       rclcpp::exceptions::throw_from_rcl_error(ret, "failed to publish region loan");
+    }
+    if (message) {
+      throw std::runtime_error("Middleware did not consume the region loan");
     }
   }
 

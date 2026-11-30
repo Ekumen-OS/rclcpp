@@ -136,17 +136,19 @@ void region_service_round_trip(bool copy, bool disable_loans = false, bool bound
       auto partial_loan = client.borrow_request(&partial);
       partial_loan.get().string_value().assign("too long!");
       EXPECT_THROW(client.send_request(std::move(partial_loan)), std::invalid_argument);
-
+      EXPECT_FALSE(partial_loan.is_valid());
+    }
+    if (bounded) {
       Region::Request::Constraints tighter;
       tighter.string_value.size = 2;
       rosidl_runtime_c__message_context_t refinement{};
       refinement.constraints.type_specific = &tighter;
       auto rejected = client.borrow_request(&refinement);
       rejected.get().string_value().assign("bad");
-      EXPECT_THROW(client.send_request(std::move(rejected)), std::invalid_argument);
-      EXPECT_TRUE(rejected.is_valid());
+      EXPECT_THROW(client.send_request(std::move(rejected)), std::exception);
+      EXPECT_FALSE(rejected.is_valid());
       tighter.string_value.size = 9;
-      EXPECT_THROW(client.borrow_request(&refinement), std::invalid_argument);
+      EXPECT_THROW(client.borrow_request(&refinement), std::exception);
     }
     auto loan = client.borrow_request();
     loan.get().uint32_value() = 42;
@@ -175,6 +177,7 @@ void region_service_round_trip(bool copy, bool disable_loans = false, bool bound
       partial_loan.get().string_value().assign("too long!");
       EXPECT_THROW(
         service.send_response(header.request_id, std::move(partial_loan)), std::invalid_argument);
+      EXPECT_FALSE(partial_loan.is_valid());
     }
     auto response = service.borrow_response();
     response.get().uint32_value() = 43;
